@@ -2,8 +2,9 @@ name: Deploy (Heroku)
 
 # Merging to master: test, deploy to staging, then deploy to production.
 # Heroku builds the container from heroku.yml/Dockerfile when it receives the push
-# (the app's stack must already be `container`). There is no release phase, so
-# migrations are NOT run here (see docs/ci-cd.md).
+# (the app's stack must already be `container`). The heroku.yml `release` phase runs
+# `rails db:migrate` on every release; a failing migration aborts the release and the previous
+# release keeps serving (see docs/ci-cd.md).
 on:
   push:
     branches: [master]
@@ -82,6 +83,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Heroku CLI
+        run: npm install --global heroku@11
+
+      # Release phase runs db:migrate on the new release. Take a backup first; if it fails,
+      # the deploy stops here and nothing is pushed.
+      - name: Back up the database
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          HEROKU_APP: ${{ vars.HEROKU_APP_PRODUCTION }}
+          PG_ATTACHMENT: ""
+        run: |
+          if [ -n "$PG_ATTACHMENT" ]; then
+            heroku pg:backups:capture "$PG_ATTACHMENT" --app "$HEROKU_APP" --wait-interval 5
+          else
+            heroku pg:backups:capture --app "$HEROKU_APP" --wait-interval 5
+          fi
 
       - name: Push to Heroku
         env:

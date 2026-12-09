@@ -93,6 +93,15 @@ jobs:
       - name: Prepare database
         run: bin/rails db:create db:schema:load
 
+      # Pre-deploy guard for the heroku.yml release phase (db:migrate): schema drift, migrate and
+      # rollback round trip on a throwaway database. Details in .github/scripts/migration-guard.sh.
+      - name: Migration guard
+        env:
+          RAILS_CMD: bin/rails
+          KNOWN_PENDING: ""
+          SCHEMA_DIFF_BASELINE: "100000" # TEMPORARY until measured
+        run: .github/scripts/migration-guard.sh
+
       # One known error: Profiles::AvatarUploadTest "dimensions come from the header" calls
       # ImageMagick `identify` on a pixel-less PNG, which the runner's ImageMagick rejects
       # (1308 runs, 0 failures, 1 error). A ratchet keeps that known set from growing.
