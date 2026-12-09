@@ -208,3 +208,22 @@
 - [ ] **Step 1: Write the rollout checklist in `docs/play-all-rollout.md`:** migration order (`case-mgmt`, then `allrise-api`, then app); create `playAllContinue` in App Store Connect; in the Spree admin create `play_all_cases` (`control`, `play_all`, 50/50, surface app, audience `platform eq ios`, goal `case_judged`, window 7 days) and `play_all_lockout` (`lockout_15`, `lockout_30`, `lockout_60`, equal weights, surface app, audience `platform eq ios`, goal `continue_purchased`, window 7 days); edit lockout minutes and `required_streak` in the case-mgmt settings form; a TestFlight sandbox run of a lock and a purchase; how to read results.
 - [ ] **Step 2: Update both CLAUDE.md files** with the facts above.
 - [ ] **Step 3: Verify** by following the checklist against a staging or dev database (a sandbox purchase needs the owner's product). Record anything that could not be run. Commit in each repo that changed.
+
+---
+
+## Amendments (owner additions, 2026-12-09; see the spec Addendum)
+
+- **Task 1 and 2:** migration also adds `play_all_settings.pass_rule` (default `streak`), `batch_size` (10), `batch_threshold` (6), `rule_by_variant` (jsonb, defaults `rule_streak`, `rule_ratio`, `rule_either`), and `play_all_states.batch_judged`, `batch_correct` (default 0). Validation: mode in the three values, N 1 to 100, X 0 to N-1, variant overrides validated the same way. `PlayAllSetting#rule_for(variant_key)` returns the effective rule. The settings form edits all of them.
+- **Task 5:** `PlayAll::Engine#apply(correct:, lockout_variant: nil, rule_variant: nil)` implements `streak`, `ratio` and `either`; the response adds `batch_passed_now` and `rule`/`batch` in the state. `POST /verdicts` and `GET /play_all/state` accept `rule_variant`. Specs cover each mode, early pass, early fail, forfeit, variant override and unknown keys.
+- **Task 9:** the meter shows streak or batch progress from the server's `rule`; `useSessionVariant('play_all_rule')` is read only in play-all; `batch_passed` is emitted.
+- **Task 12:** the rollout checklist adds the `play_all_rule` experiment and the Android service-account README section.
+
+### Task 13: Packs on the profile
+
+**Files:** `src/components/PackList/PackList.tsx`, `src/utils/ownedPacks.ts` and tests; modify `UserProfile.tsx`, `PlayAllLocked.tsx` ("Play your packs"), navigation.
+- [ ] Failing tests: `ownedPacks(purchases, categories)` lists only owned `category_*` purchases, de-duplicated, mapped to categories; tapping a pack opens `Quiz` in `category` mode; the locked screen shows the button.
+- [ ] Implement; request spec in the API that a locked user can still post `category` verdicts (already true; keep it covered).
+
+### Task 14: Android validation documentation
+
+- [ ] README section in `allrise-api`: Google Play Developer API service-account setup, the config var names, and that Android stays 400 until enabled. No code, no credential.

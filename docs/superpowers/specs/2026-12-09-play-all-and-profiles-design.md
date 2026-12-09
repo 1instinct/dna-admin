@@ -208,3 +208,37 @@ The plan changes no npm package. `experiments-js` is used as is and the events a
 - Visual design of the streak meter, lock screen and lists, within the existing styled-components theme.
 - Whether the case-detail pieces in `Quiz` are extracted or imported.
 - Index tuning once real data exists.
+
+## Addendum (owner additions, 2026-12-09)
+
+These override anything above that differs.
+
+### A. Pass rule: streak, ratio or either
+
+`play_all_settings` gains `pass_rule` (`streak`, `ratio`, `either`), `batch_size` N and `batch_threshold` X, next to `required_streak` and `lockout_minutes`. All are admin-edited. A new experiment `play_all_rule` maps a variant key to overrides of any of those four (`rule_by_variant`, jsonb), so a rule is testable like the lockout length, with no gem or client package change. The app reads `play_all_rule` only inside `play_all` and sends `rule_variant` with each play-all verdict and with `GET /play_all/state`; unknown or missing keys get the settings.
+
+Semantics, per user on the server, in the same `play_all_states` row (new columns `batch_judged`, `batch_correct`):
+- `streak`: unchanged (see Streak, run and lockout).
+- `ratio`: judged play-all cases form consecutive batches of N. A batch passes when more than X of its cases are correct, and fails when that has become impossible. The batch ends the moment its outcome is decided: a pass resets the batch counters and play continues with no lock; a fail locks for `lockout_minutes` and resets everything. A forfeit is a miss. No "through" state exists in this mode.
+- `either`: the ratio rule decides locks. Reaching `required_streak` in a row also passes the current batch early. A single miss never locks on its own.
+Validation: N 1 to 100, X 0 to N-1, mode in the three values.
+
+### B. Packs from the profile
+
+The Profile shows a Packs section listing the user's owned category purchases (`category_*` products); each opens that pack's cases in `category` mode. Pack play is never locked: lock enforcement applies only to `mode: play_all`, pack verdicts do not touch the streak or batch, and the lock screen offers "Play your packs". A case judged in a pack leaves the play-all deck (the deck excludes any case with a verdict).
+
+### C. Android validation (documented, not built)
+
+Android stays 400 `unsupported_platform` and iOS stays behind `PLAY_ALL_IAP_ENABLED`. The allrise-api README documents the Google Play Developer API service-account setup the owner needs.
+
+### D. Sound
+
+Silent-switch muting belongs to the sound plan. Nothing here.
+
+### Rulings added
+
+18. **Default rule is `streak`** (N 10, X 6 held ready). It keeps owner decision 1 as stated. For comparison at N 10, X 6 (7 or more of 10 correct): a coin-flip player passes about 17 percent of batches and a 65 percent-accuracy player about 52 percent, against about 0.1 and 1.3 percent for 10 in a row. The owner should start the `play_all_rule` experiment with `rule_streak`, `rule_ratio` and `rule_either` and read `continue_purchased` and `case_judged` per variant.
+19. **Ratio batches end when decided**, so a doomed batch locks at once, matching how a streak miss locks at once.
+20. **Experiment `play_all_rule`**: variants `rule_streak`, `rule_ratio`, `rule_either`, equal weights, surface app, audience `platform eq ios`, goal `continue_purchased`, 7 days. New event `batch_passed` (properties `{rule}`) alongside `streak_10`.
+21. **Pack play is exempt from the lockout** (paid content is never locked). This resolves the open question about pack ownership; Ruling 10 stands for the `play_all` stream itself.
+22. **Silent mode muting** is out of scope here.
