@@ -45,6 +45,7 @@ variables below exist; until then each deploy job fails early with a message nam
 1. CI adds the runner platform to `Gemfile.lock` in its own checkout (not committed) so prebuilt nokogiri is used instead of compiling it.
 1. CI runs on `ubuntu-22.04` because Ruby 2.7.2 is not published for newer runner images.
 1. Spree and the other `1instinct/*` gems are public, so no token is needed for `bundle install`.
+1. CI runs `bin/rails`, not `bundle exec rails`: under `bundle exec` Ruby 2.7.2 has already activated its default `uri` 0.10.0, which conflicts with the locked `uri` 1.1.1.
 
 ## Rollback
 

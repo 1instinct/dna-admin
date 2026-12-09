@@ -85,8 +85,10 @@ jobs:
       - name: Install gems
         run: bundle install --jobs 4 --retry 3
 
+      # bin/rails, not `bundle exec rails`: under `bundle exec` Ruby 2.7.2 has already
+      # activated its default `uri` 0.10.0, which conflicts with the locked uri 1.1.1.
       - name: Prepare database
-        run: bundle exec rails db:create db:schema:load
+        run: bin/rails db:create db:schema:load
 
       - name: Tests
-        run: bundle exec rails test
+        run: bin/rails test
