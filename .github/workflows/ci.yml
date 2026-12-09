@@ -99,7 +99,7 @@ jobs:
         env:
           RAILS_CMD: bin/rails
           KNOWN_PENDING: ""
-          SCHEMA_DIFF_BASELINE: "100000" # TEMPORARY until measured
+          SCHEMA_DIFF_BASELINE: "0"
         run: .github/scripts/migration-guard.sh
 
       # One known error: Profiles::AvatarUploadTest "dimensions come from the header" calls
