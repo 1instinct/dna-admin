@@ -57,6 +57,8 @@ gem 'spree_loyalty_points', github: '1instinct/spree-loyalty-points'
 # gem 'spree_avatax_official', '~> 1.9.0'
 
 gem 'spree_avatar', github: '1instinct/spree_avatar'
+# Products sold by other stores through affiliate links. The Dockerfile copies it before bundle install.
+gem 'spree_outbound', path: 'vendor/gems/spree_outbound'
 gem 'spree_editor', github: 'spree-contrib/spree_editor'
 # Companion gem for the Spree Admin Native mobile admin app (and its forks): QR device
 # pairing, new-order push notifications, the Home summary, tree views, the inbox, carts and

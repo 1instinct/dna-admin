@@ -67,6 +67,15 @@ GIT
       spree_core (>= 3.7.0, < 5.0)
       spree_extension
 
+PATH
+  remote: vendor/gems/spree_outbound
+  specs:
+    spree_outbound (0.0.1)
+      deface (~> 1.5)
+      spree_api (~> 4.2)
+      spree_backend (~> 4.2)
+      spree_core (~> 4.2)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -651,6 +660,7 @@ DEPENDENCIES
   spree_editor!
   spree_gateway (~> 3.9)
   spree_loyalty_points!
+  spree_outbound!
   spree_reffiliate!
   spree_static_content!
   spring
