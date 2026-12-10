@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_11_28_140000) do
+ActiveRecord::Schema.define(version: 2026_12_10_120000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
@@ -1125,6 +1125,25 @@ ActiveRecord::Schema.define(version: 2026_11_28_140000) do
     t.index ["user_id", "created_by_id"], name: "index_spree_orders_on_user_id_and_created_by_id"
   end
 
+  create_table "spree_outbound_clicks", force: :cascade do |t|
+    t.bigint "outbound_link_id", null: false
+    t.string "visitor_hash", null: false
+    t.string "source"
+    t.string "referrer_host"
+    t.datetime "created_at", null: false
+    t.index ["outbound_link_id", "visitor_hash", "created_at"], name: "index_spree_outbound_clicks_on_link_visitor_time"
+  end
+
+  create_table "spree_outbound_links", force: :cascade do |t|
+    t.bigint "product_id", null: false
+    t.text "url", null: false
+    t.string "merchant", null: false
+    t.boolean "show_price", default: false, null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["product_id"], name: "index_spree_outbound_links_on_product_id", unique: true
+  end
+
   create_table "spree_pages", id: :serial, force: :cascade do |t|
     t.string "title"
     t.text "body"
@@ -2148,6 +2167,7 @@ ActiveRecord::Schema.define(version: 2026_11_28_140000) do
   add_foreign_key "spree_oauth_access_grants", "spree_oauth_applications", column: "application_id"
   add_foreign_key "spree_oauth_access_tokens", "spree_oauth_applications", column: "application_id"
   add_foreign_key "spree_orders", "affiliate_accounts", on_delete: :nullify
+  add_foreign_key "spree_outbound_clicks", "spree_outbound_links", column: "outbound_link_id", on_delete: :cascade
   add_foreign_key "spree_product_videos", "spree_products", column: "product_id"
   add_foreign_key "spree_products", "spree_users", column: "creator_id"
   add_foreign_key "spree_user_blocks", "spree_users", column: "blocked_id"
