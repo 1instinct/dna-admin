@@ -1,9 +1,6 @@
 # https://docs.docker.com/compose/rails/#define-the-project
-FROM ruby:2.7.2
-# Fix Debian repository URLs for old Buster image
-RUN sed -i 's|http://deb.debian.org|http://archive.debian.org|g' /etc/apt/sources.list && \
-    sed -i 's|http://security.debian.org|http://archive.debian.org|g' /etc/apt/sources.list && \
-    sed -i '/security.debian.org/d' /etc/apt/sources.list
+# bullseye: the Buster apt repos are EOL; ruby:2.7-bullseye ships Ruby 2.7.8 (see .ruby-version)
+FROM ruby:2.7-bullseye
 # The qq is for silent output in the console
 RUN apt-get update -qq && apt-get install -y \
     build-essential \
@@ -12,8 +9,6 @@ RUN apt-get update -qq && apt-get install -y \
     npm \
     curl \
     && rm -rf /var/lib/apt/lists/*
-    
-RUN apt-get update -qq && apt-get install -y build-essential libpq-dev nodejs
 
 RUN mkdir /app
 WORKDIR /app
@@ -26,6 +21,10 @@ RUN gem install bundler -v 2.4.22 && \
     bundle install
 
 COPY . /app
+
+# Precompile assets without a database (SECRET_KEY_BASE placeholder is build-time only;
+# config/application.rb patches Spree's DB_EXCEPTIONS so the missing DB host is tolerated)
+RUN RAILS_ENV=production SECRET_KEY_BASE=placeholder bundle exec rake assets:precompile
 
 EXPOSE 3000
 CMD rm -f tmp/pids/server.pid && bundle exec rails server -b 0.0.0.0
