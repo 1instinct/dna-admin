@@ -1,0 +1,44 @@
+<%= render 'spree/admin/shared/product_tabs', current: :outbound_link %>
+<%= render 'spree/admin/shared/error_messages', target: @outbound_link %>
+
+<p>Send buyers to another store for this product. It stays in your catalog, but can't be added to a cart.</p>
+
+<%= form_for @outbound_link, as: :outbound_link, url: spree.admin_product_outbound_link_path(@product), method: :put do |f| %>
+  <div class="form-group">
+    <%= f.label :url, 'Affiliate link' %>
+    <%= f.text_field :url, class: 'form-control', placeholder: 'https://', required: true %>
+    <small class="form-text text-muted">Paste the full link, including your affiliate tag.</small>
+  </div>
+
+  <div class="form-group">
+    <%= f.label :merchant, 'Store name' %>
+    <%= f.text_field :merchant, class: 'form-control', maxlength: 60, required: true %>
+    <small class="form-text text-muted">Shown on the button, as in "View at Example Store".</small>
+  </div>
+
+  <div class="form-group form-check">
+    <%= f.check_box :show_price, class: 'form-check-input' %>
+    <%= f.label :show_price, 'Show the price', class: 'form-check-label' %>
+    <small class="form-text text-muted">Leave off unless you keep it current. Some affiliate programs restrict showing prices.</small>
+  </div>
+
+  <%= button 'Save', 'save.svg', 'submit', class: 'btn-success' %>
+<% end %>
+
+<% if @outbound_link.persisted? %>
+  <hr>
+  <h5>Clicks in the last 30 days: <%= @clicks_by_source.values.sum %></h5>
+  <% if @clicks_by_source.any? %>
+    <table class="table">
+      <thead><tr><th>Source</th><th>Clicks</th></tr></thead>
+      <tbody>
+        <% @clicks_by_source.sort_by { |_source, count| -count }.each do |source, count| %>
+          <tr><td><%= source || 'Not labelled' %></td><td><%= count %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+
+  <%= button_to 'Remove link', spree.admin_product_outbound_link_path(@product), method: :delete, class: 'btn btn-danger',
+                data: { confirm: 'Remove this link and its click history? The product will become purchasable here.' } %>
+<% end %>

@@ -20,6 +20,8 @@ WORKDIR /app
 
 COPY Gemfile /app/Gemfile
 COPY Gemfile.lock /app/Gemfile.lock
+# Path gems must be present for bundle install.
+COPY vendor/gems /app/vendor/gems
 
 RUN gem install bundler -v 2.4.22 && \
     bundle config set force_ruby_platform true && \
