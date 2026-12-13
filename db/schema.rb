@@ -2130,10 +2130,17 @@ ActiveRecord::Schema.define(version: 2026_12_10_120000) do
     t.integer "page_views", default: 0, null: false
     t.datetime "created_at", precision: 6, null: false
     t.datetime "updated_at", precision: 6, null: false
+    t.string "surface"
+    t.string "platform"
+    t.string "app_version"
+    t.bigint "user_id"
     t.index ["contact_id", "last_seen_at"], name: "index_visitor_sessions_on_contact_id_and_last_seen_at"
+    t.index ["contact_id", "surface", "last_seen_at"], name: "index_visitor_sessions_on_contact_surface_last_seen"
     t.index ["last_seen_at"], name: "index_visitor_sessions_on_last_seen_at"
     t.index ["order_id"], name: "index_visitor_sessions_on_order_id"
+    t.index ["surface", "last_seen_at"], name: "index_visitor_sessions_on_surface_and_last_seen_at"
     t.index ["token"], name: "index_visitor_sessions_on_token", unique: true
+    t.index ["user_id", "last_seen_at"], name: "index_visitor_sessions_on_user_id_and_last_seen_at"
   end
 
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
@@ -2180,4 +2187,5 @@ ActiveRecord::Schema.define(version: 2026_12_10_120000) do
   add_foreign_key "visitor_page_views", "visitor_sessions", on_delete: :cascade
   add_foreign_key "visitor_sessions", "contacts", on_delete: :cascade
   add_foreign_key "visitor_sessions", "spree_orders", column: "order_id", on_delete: :nullify
+  add_foreign_key "visitor_sessions", "spree_users", column: "user_id", on_delete: :nullify
 end
