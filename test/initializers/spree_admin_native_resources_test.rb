@@ -1044,4 +1044,31 @@ class SpreeAdminNativeResourcesTest < ActionDispatch::IntegrationTest
     assert_equal 'conflict', body.dig('error', 'code')
     assert_equal 'First', location.reload.title
   end
+
+  test 'post content is a block field the app writes as a document, sanitized like the web editor' do
+    field = manifest_of('posts')['fields'].find { |f| f['name'] == 'content' }
+    assert_equal 'blocks', field['type']
+    assert_equal Posts::Blocks::TYPES, field['options']
+
+    post = sample('posts')
+    document = {
+      version: 1,
+      blocks: [
+        { id: 'h', type: 'heading', data: { text: 'From the app', level: 2 } },
+        { id: 'p', type: 'paragraph', data: { text: 'Hi <b>there</b><script>x</script>' } }
+      ]
+    }
+    body = call(:patch, "/posts/#{post.id}", { content: document }, @admin.spree_api_key, version: post.lock_version)
+    assert_response :success, body.inspect
+    blocks = post.reload.content['blocks']
+    assert_equal %w[heading paragraph], blocks.map { |b| b['type'] }
+    assert_equal 'Hi <b>there</b>x', blocks.last.dig('data', 'text')
+    assert_equal blocks, body.dig('data', 'values', 'content', 'blocks')
+
+    # JSON text works too, as for :json fields.
+    call(:patch, "/posts/#{post.id}", { content: { version: 1, blocks: [{ type: 'divider', data: {} }] }.to_json },
+         @admin.spree_api_key, version: post.reload.lock_version)
+    assert_response :success
+    assert_equal %w[divider], post.reload.content['blocks'].map { |b| b['type'] }
+  end
 end

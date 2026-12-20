@@ -106,7 +106,9 @@ Rails.application.config.to_prepare do
     r.field :status, :enum, options: options.call('Post::STATUSES'), readonly: true
     r.field :published_at, :datetime, required: false, hint: 'A future date schedules the post.'
     r.field :excerpt, :text, required: false, hint: 'Blank uses the first paragraph.'
-    r.field :content, :json, hint: '{ "version": 1, "blocks": [{ "type": "paragraph", "data": { "text": "..." } }] }'
+    # The app's block editor (companion gem 0.8 `:blocks`) edits the same document as the web
+    # editor; Post normalizes and sanitizes it on save, as it does for /admin/posts.
+    r.field :content, :blocks, options: options.call('Posts::Blocks::TYPES')
     r.field :featured_asset_id, :reference, resource: 'content_assets', label: 'Featured image', required: false
     user_ref.call(r, :author_id, 'Author', required: false)
     r.field :meta_title, :string, required: false
