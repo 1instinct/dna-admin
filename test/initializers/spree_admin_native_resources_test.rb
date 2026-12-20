@@ -25,7 +25,7 @@ class SpreeAdminNativeResourcesTest < ActionDispatch::IntegrationTest
     'affiliate_payouts' => 'AffiliatePayout', 'digital_assets' => 'Spree::DigitalAsset',
     'digital_ownerships' => 'Spree::DigitalOwnership', 'content_assets' => 'ContentAsset',
     'entitlements' => 'Spree::Entitlement', 'iap_products' => 'Spree::IapProduct', 'iap_transactions' => 'Spree::IapTransaction',
-    'product_videos' => 'Spree::ProductVideo'
+    'product_videos' => 'Spree::ProductVideo', 'posts' => 'Post'
   }.freeze
   TYPES = MODELS.keys.select { |key| MODELS[key].safe_constantize }.freeze
 
@@ -108,6 +108,7 @@ class SpreeAdminNativeResourcesTest < ActionDispatch::IntegrationTest
     when 'iap_products' then create(:iap_product)
     when 'iap_transactions' then create(:iap_transaction, signed_payload: 'signed.jws.payload', account_token: 'acct-token-secret')
     when 'product_videos' then media_video(media_product)
+    when 'posts' then Post.create!(title: 'Hello', content: { blocks: [{ type: 'paragraph', data: { text: 'Hi' } }] })
     end
   end
 

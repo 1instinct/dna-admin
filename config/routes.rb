@@ -416,3 +416,32 @@ Spree::Core::Engine.add_routes do
     post 'visitors/:id/conversation', to: 'visitors#conversation', as: :visitor_conversation
   end
 end
+
+# Block-based posts: the admin's block editor (Spree::Admin::PostsController) and the public
+# read API (Spree::Api::V1::PostsController).
+Spree::Core::Engine.add_routes do
+  namespace :admin, path: Spree.admin_path do
+    resources :posts, except: %i[new] do
+      collection do
+        post :uploads, defaults: { format: :json }
+        get :media, defaults: { format: :json }
+        get :products, defaults: { format: :json }
+      end
+      member do
+        patch :autosave, defaults: { format: :json }
+        post :publish, defaults: { format: :json }
+        post :unpublish, defaults: { format: :json }
+        post :preview_token, defaults: { format: :json }
+        get :revisions, defaults: { format: :json }
+        get 'revisions/:revision_id', action: :revision, as: :revision, defaults: { format: :json }
+        post 'revisions/:revision_id/restore', action: :restore_revision, as: :restore_revision, defaults: { format: :json }
+      end
+    end
+  end
+
+  namespace :api, defaults: { format: 'json' } do
+    namespace :v1 do
+      resources :posts, only: %i[index show], param: :slug
+    end
+  end
+end
