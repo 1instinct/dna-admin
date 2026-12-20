@@ -1,0 +1,84 @@
+<% content_for :page_title do %>
+  Posts
+<% end %>
+
+<% content_for :page_actions do %>
+  <%= button_to spree.admin_posts_path, method: :post, class: 'btn btn-success', form: { class: 'd-inline' } do %>
+    <%= svg_icon name: 'add.svg', classes: 'mr-1', width: 14, height: 14 %> New post
+  <% end %>
+<% end %>
+
+<% content_for :page_tabs do %>
+  <% Spree::Admin::PostsController::TABS.each do |tab| %>
+    <% current = tab == @tab %>
+    <li class="nav-item">
+      <%= link_to spree.admin_posts_path(status: (tab == 'all' ? nil : tab), q: params[:q].presence, tag: params[:tag].presence),
+                  class: "nav-link #{'active' if current}", 'aria-current': (current ? 'page' : nil) do %>
+        <%= tab.capitalize %> <span class="badge badge-light ml-1"><%= @counts[tab] %></span>
+      <% end %>
+    </li>
+  <% end %>
+<% end %>
+
+<%= form_tag spree.admin_posts_path, method: :get, class: 'form-inline mb-3', role: 'search' do %>
+  <%= hidden_field_tag :status, (@tab == 'all' ? nil : @tab) %>
+  <%= label_tag :q, 'Search posts', class: 'sr-only' %>
+  <%= search_field_tag :q, params[:q], class: 'form-control mr-2 mb-2', placeholder: 'Search titles and text' %>
+  <%= label_tag :tag, 'Tag', class: 'sr-only' %>
+  <%= select_tag :tag, options_for_select(Post.all_tags, params[:tag]), include_blank: 'All tags', class: 'form-control mr-2 mb-2' %>
+  <%= button_tag 'Filter', class: 'btn btn-outline-secondary mb-2', name: nil %>
+<% end %>
+
+<% if @posts.any? %>
+  <div class="table-responsive">
+    <table class="table" id="listing_posts">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Status</th>
+          <th>Author</th>
+          <th>Tags</th>
+          <th>Words</th>
+          <th>Date</th>
+          <th class="actions"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @posts.each do |post| %>
+          <tr id="post_<%= post.id %>">
+            <td>
+              <%= link_to (post.title.presence || 'Untitled'), spree.edit_admin_post_path(post), class: ('text-muted font-italic' if post.title.blank?) %>
+              <% if post.slug.present? %><div class="small text-muted">/<%= post.slug %></div><% end %>
+            </td>
+            <td><span class="badge post-status post-status--<%= post.display_status %>"><%= post.display_status.capitalize %></span></td>
+            <td class="small"><%= post.author&.email || '—' %></td>
+            <td class="small"><%= post.tags.map { |t| link_to(t, spree.admin_posts_path(tag: t)) }.join(', ').html_safe %></td>
+            <td><%= number_with_delimiter(post.word_count) %></td>
+            <td class="text-nowrap small">
+              <% if post.published_at && post.status == 'published' %>
+                <%= post.scheduled? ? 'Goes live' : 'Published' %><br><%= l(post.published_at, format: :short) %>
+              <% else %>
+                Edited<br><%= l(post.updated_at, format: :short) %>
+              <% end %>
+            </td>
+            <td class="actions text-right text-nowrap">
+              <%= link_to_edit_url spree.edit_admin_post_path(post), no_text: true %>
+              <%= button_to spree.admin_post_path(post), method: :delete, class: 'btn btn-sm btn-outline-danger',
+                            form: { class: 'd-inline' },
+                            data: { confirm: "Delete \"#{post.title.presence || 'Untitled'}\" and its history? This can't be undone." },
+                            'aria-label': "Delete #{post.title.presence || 'untitled post'}" do %>
+                <%= svg_icon name: 'delete.svg', width: 12, height: 12 %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= paginate @posts, theme: 'admin-twitter-bootstrap-4' %>
+<% else %>
+  <div class="text-center no-objects-found m-5">
+    <p>No posts<%= ' match' if params[:q].present? || params[:tag].present? %> yet.</p>
+    <%= button_to 'Write the first post', spree.admin_posts_path, method: :post, class: 'btn btn-primary', form: { class: 'd-inline' } unless params[:q].present? || params[:tag].present? %>
+  </div>
+<% end %>

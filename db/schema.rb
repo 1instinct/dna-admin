@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_12_10_000000) do
+ActiveRecord::Schema.define(version: 2026_12_20_000000) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
@@ -366,6 +366,43 @@ ActiveRecord::Schema.define(version: 2026_12_10_000000) do
     t.index ["sender_type", "sender_id"], name: "index_messages_on_sender"
     t.index ["thread_table_id", "id"], name: "index_messages_on_thread_table_id_and_id"
     t.index ["thread_table_id"], name: "index_messages_on_thread_table_id"
+  end
+
+  create_table "post_revisions", force: :cascade do |t|
+    t.bigint "post_id", null: false
+    t.bigint "user_id"
+    t.string "kind", null: false
+    t.string "title", default: "", null: false
+    t.text "excerpt"
+    t.jsonb "content", default: {"blocks"=>[], "version"=>1}, null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["post_id", "created_at"], name: "index_post_revisions_on_post_id_and_created_at"
+    t.index ["post_id", "user_id", "kind"], name: "index_post_revisions_on_post_id_and_user_id_and_kind"
+  end
+
+  create_table "posts", force: :cascade do |t|
+    t.string "title", default: "", null: false
+    t.string "slug"
+    t.text "excerpt"
+    t.jsonb "content", default: {"blocks"=>[], "version"=>1}, null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "published_at"
+    t.bigint "author_id"
+    t.bigint "featured_asset_id"
+    t.string "tags", default: [], null: false, array: true
+    t.string "meta_title"
+    t.string "meta_description"
+    t.string "preview_token", null: false
+    t.integer "word_count", default: 0, null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["author_id"], name: "index_posts_on_author_id"
+    t.index ["preview_token"], name: "index_posts_on_preview_token", unique: true
+    t.index ["slug"], name: "index_posts_on_slug", unique: true
+    t.index ["status", "published_at"], name: "index_posts_on_status_and_published_at"
+    t.index ["tags"], name: "index_posts_on_tags", using: :gin
   end
 
   create_table "push_notifications", force: :cascade do |t|
@@ -2140,6 +2177,10 @@ ActiveRecord::Schema.define(version: 2026_12_10_000000) do
   add_foreign_key "live_streams", "thread_tables"
   add_foreign_key "messages", "spree_users", column: "author_id", on_delete: :nullify
   add_foreign_key "messages", "thread_tables"
+  add_foreign_key "post_revisions", "posts", on_delete: :cascade
+  add_foreign_key "post_revisions", "spree_users", column: "user_id", on_delete: :nullify
+  add_foreign_key "posts", "content_assets", column: "featured_asset_id", on_delete: :nullify
+  add_foreign_key "posts", "spree_users", column: "author_id", on_delete: :nullify
   add_foreign_key "push_notifications", "spree_users", column: "sent_by_id"
   add_foreign_key "push_subscriptions", "spree_users", column: "user_id"
   add_foreign_key "spree_content_reports", "spree_users", column: "reporter_id", on_delete: :nullify

@@ -25,7 +25,7 @@ class SpreeAdminNativeResourcesTest < ActionDispatch::IntegrationTest
     'affiliate_payouts' => 'AffiliatePayout', 'digital_assets' => 'Spree::DigitalAsset',
     'digital_ownerships' => 'Spree::DigitalOwnership', 'content_assets' => 'ContentAsset',
     'entitlements' => 'Spree::Entitlement', 'iap_products' => 'Spree::IapProduct', 'iap_transactions' => 'Spree::IapTransaction',
-    'product_videos' => 'Spree::ProductVideo'
+    'product_videos' => 'Spree::ProductVideo', 'posts' => 'Post'
   }.freeze
   TYPES = MODELS.keys.select { |key| MODELS[key].safe_constantize }.freeze
 
@@ -108,6 +108,7 @@ class SpreeAdminNativeResourcesTest < ActionDispatch::IntegrationTest
     when 'iap_products' then create(:iap_product)
     when 'iap_transactions' then create(:iap_transaction, signed_payload: 'signed.jws.payload', account_token: 'acct-token-secret')
     when 'product_videos' then media_video(media_product)
+    when 'posts' then Post.create!(title: 'Hello', content: { blocks: [{ type: 'paragraph', data: { text: 'Hi' } }] })
     end
   end
 
@@ -1042,5 +1043,32 @@ class SpreeAdminNativeResourcesTest < ActionDispatch::IntegrationTest
     assert_equal 409, response.status
     assert_equal 'conflict', body.dig('error', 'code')
     assert_equal 'First', location.reload.title
+  end
+
+  test 'post content is a block field the app writes as a document, sanitized like the web editor' do
+    field = manifest_of('posts')['fields'].find { |f| f['name'] == 'content' }
+    assert_equal 'blocks', field['type']
+    assert_equal Posts::Blocks::TYPES, field['options']
+
+    post = sample('posts')
+    document = {
+      version: 1,
+      blocks: [
+        { id: 'h', type: 'heading', data: { text: 'From the app', level: 2 } },
+        { id: 'p', type: 'paragraph', data: { text: 'Hi <b>there</b><script>x</script>' } }
+      ]
+    }
+    body = call(:patch, "/posts/#{post.id}", { content: document }, @admin.spree_api_key, version: post.lock_version)
+    assert_response :success, body.inspect
+    blocks = post.reload.content['blocks']
+    assert_equal %w[heading paragraph], blocks.map { |b| b['type'] }
+    assert_equal 'Hi <b>there</b>x', blocks.last.dig('data', 'text')
+    assert_equal blocks, body.dig('data', 'values', 'content', 'blocks')
+
+    # JSON text works too, as for :json fields.
+    call(:patch, "/posts/#{post.id}", { content: { version: 1, blocks: [{ type: 'divider', data: {} }] }.to_json },
+         @admin.spree_api_key, version: post.reload.lock_version)
+    assert_response :success
+    assert_equal %w[divider], post.reload.content['blocks'].map { |b| b['type'] }
   end
 end

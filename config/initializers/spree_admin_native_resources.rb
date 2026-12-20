@@ -87,6 +87,45 @@ Rails.application.config.to_prepare do
     r.field :updated_at
   end
 
+  # Block-based posts (Post, Posts::Editor). The app edits the fields and the block JSON here and
+  # publishes through the actions, which keep the revision history; the web admin's block editor
+  # is /admin/posts. The private preview token is never listed.
+  register.call 'posts' do |r|
+    r.model 'Post'
+    r.label 'Posts'
+    r.group 'Storefront'
+    r.icon 'doc.richtext'
+    r.title :title
+    r.subtitle :status
+    r.list :title, :status, :published_at, :updated_at
+    r.search :title, :slug, :excerpt
+    r.filter :status, options.call('Post::STATUSES')
+    r.order :updated_at, :desc
+    r.field :title, :string
+    r.field :slug, :string, required: false, hint: 'Blank follows the title.'
+    r.field :status, :enum, options: options.call('Post::STATUSES'), readonly: true
+    r.field :published_at, :datetime, required: false, hint: 'A future date schedules the post.'
+    r.field :excerpt, :text, required: false, hint: 'Blank uses the first paragraph.'
+    # The app's block editor (companion gem 0.8 `:blocks`) edits the same document as the web
+    # editor; Post normalizes and sanitizes it on save, as it does for /admin/posts.
+    r.field :content, :blocks, options: options.call('Posts::Blocks::TYPES')
+    r.field :featured_asset_id, :reference, resource: 'content_assets', label: 'Featured image', required: false
+    user_ref.call(r, :author_id, 'Author', required: false)
+    r.field :meta_title, :string, required: false
+    r.field :meta_description, :text, required: false
+    r.field :word_count, :integer, readonly: true
+    r.field :created_at
+    r.field :updated_at
+    r.action :publish, label: 'Publish', confirm: 'Publish this post?', if: ->(p) { p.status != 'published' } do |post, admin|
+      Posts::Editor.new(post, user: admin).publish!({}, lock_version: nil, published_at: post.published_at)
+      post.scheduled? ? 'Post scheduled.' : 'Post published.'
+    end
+    r.action :unpublish, label: 'Switch to draft', confirm: 'Take this post off the site?', if: ->(p) { p.status == 'published' } do |post, admin|
+      Posts::Editor.new(post, user: admin).unpublish!(lock_version: nil)
+      'Post moved to drafts.'
+    end
+  end
+
   register.call 'app_settings' do |r|
     r.model 'AppSetting'
     r.label 'App versions'

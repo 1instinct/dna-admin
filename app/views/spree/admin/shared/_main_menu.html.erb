@@ -55,6 +55,12 @@
     </ul>
   <% end %>
 
+  <% if can? :admin, Post %>
+    <ul class="nav nav-sidebar border-bottom" id="sidebarPosts">
+      <%= tab :posts, label: 'Posts', icon: 'edit.svg', url: spree.admin_posts_path %>
+    </ul>
+  <% end %>
+
   <% if can? :admin, MenuItem %>
     <ul class="nav nav-sidebar border-bottom" id="sidebarMenus">
       <%= tab :menus, label: 'Menus', icon: 'menu.svg', url: spree.admin_menus_path %>

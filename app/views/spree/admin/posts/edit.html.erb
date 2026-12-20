@@ -1,0 +1,86 @@
+<% content_for :page_title do %>
+  <%= link_to 'Posts', spree.admin_posts_path %> / <%= @post.title.presence || 'Untitled' %>
+<% end %>
+
+<div id="post-editor" class="post-editor" data-config="<%= @editor_config.to_json %>">
+  <div class="post-editor__bar" role="toolbar" aria-label="Post actions">
+    <span class="badge post-status" data-role="status-badge"><%= @post.display_status.capitalize %></span>
+    <span class="post-editor__save-status" data-role="save-status" data-state="idle" role="status" aria-live="polite">Loading…</span>
+    <span class="post-editor__counts text-muted small" data-role="counts"></span>
+    <span class="flex-grow-1"></span>
+    <button type="button" class="btn btn-sm btn-link" data-action="focus" title="Hide the sidebar and menus">Focus</button>
+    <a class="btn btn-sm btn-link d-none" data-role="live-link" target="_blank" rel="noopener">View live</a>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="preview">Preview</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-action="save" title="Ctrl+S or ⌘S">Save draft</button>
+    <button type="button" class="btn btn-sm btn-primary" data-action="publish">Publish</button>
+  </div>
+
+  <div class="alert alert-warning d-none" data-role="conflict" role="alert">
+    Someone else saved this post after you opened it, so your last change was not saved.
+    <button type="button" class="btn btn-sm btn-outline-dark ml-2" data-action="reload">Load their version</button>
+    <button type="button" class="btn btn-sm btn-outline-danger ml-1" data-action="overwrite">Keep mine and overwrite</button>
+  </div>
+
+  <div class="alert alert-info d-none" data-role="autosave" role="status">
+    You have unpublished changes from <span data-role="autosave-time"></span>.
+    <button type="button" class="btn btn-sm btn-outline-dark ml-2" data-action="restore-autosave">Bring them back</button>
+    <button type="button" class="btn btn-sm btn-link" data-action="dismiss-autosave">Dismiss</button>
+  </div>
+
+  <div class="post-editor__layout">
+    <article class="post-editor__main">
+      <label for="post_title" class="sr-only">Title</label>
+      <textarea id="post_title" class="post-editor__title" data-field="title" rows="1" placeholder="Add title" maxlength="255"></textarea>
+      <div class="post-editor__canvas" data-role="canvas" aria-label="Post content"></div>
+    </article>
+
+    <aside class="post-editor__sidebar" aria-label="Post settings">
+      <section class="post-panel">
+        <h2 class="post-panel__title">Publish</h2>
+        <label for="post_published_at" class="small mb-1">Publish date</label>
+        <input id="post_published_at" type="datetime-local" class="form-control form-control-sm" data-field="published_at">
+        <p class="small text-muted mt-1 mb-2">Blank publishes now. A future date schedules the post (<%= Time.zone.tzinfo.name %> on the server; shown in your browser's time).</p>
+        <button type="button" class="btn btn-sm btn-outline-secondary d-none" data-action="unpublish">Switch to draft</button>
+        <button type="button" class="btn btn-sm btn-link" data-action="new-preview-link">New preview link</button>
+      </section>
+
+      <section class="post-panel">
+        <h2 class="post-panel__title">Permalink</h2>
+        <label for="post_slug" class="small mb-1">Slug</label>
+        <input id="post_slug" class="form-control form-control-sm" data-field="slug" placeholder="made from the title" autocomplete="off" spellcheck="false">
+      </section>
+
+      <section class="post-panel">
+        <h2 class="post-panel__title">Featured image</h2>
+        <div data-role="featured" class="mb-2"></div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="featured">Choose image</button>
+        <button type="button" class="btn btn-sm btn-link text-danger d-none" data-action="remove-featured">Remove</button>
+      </section>
+
+      <section class="post-panel">
+        <h2 class="post-panel__title">Excerpt and tags</h2>
+        <label for="post_excerpt" class="small mb-1">Excerpt</label>
+        <textarea id="post_excerpt" class="form-control form-control-sm" rows="3" data-field="excerpt" placeholder="Blank uses the first paragraph" maxlength="1000"></textarea>
+        <label for="post_tags" class="small mb-1 mt-2">Tags</label>
+        <input id="post_tags" class="form-control form-control-sm" data-field="tags" placeholder="news, events" autocomplete="off">
+      </section>
+
+      <section class="post-panel">
+        <h2 class="post-panel__title">Search and sharing</h2>
+        <label for="post_meta_title" class="small mb-1 d-flex justify-content-between">Meta title <span class="text-muted" data-role="meta-title-count"></span></label>
+        <input id="post_meta_title" class="form-control form-control-sm" data-field="meta_title" placeholder="Blank uses the title" maxlength="255">
+        <label for="post_meta_description" class="small mb-1 mt-2 d-flex justify-content-between">Meta description <span class="text-muted" data-role="meta-description-count"></span></label>
+        <textarea id="post_meta_description" class="form-control form-control-sm" rows="3" data-field="meta_description" placeholder="Blank uses the excerpt" maxlength="320"></textarea>
+      </section>
+
+      <section class="post-panel">
+        <h2 class="post-panel__title">History</h2>
+        <div data-role="revisions"></div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="revisions">Show versions</button>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<%= render 'media_modal' %>
+<%= render 'editor_scripts' %>
